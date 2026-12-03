@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 
 from app.esquemas import ChatEntrada, Solucion
-from app.servicios.agente import RespuestaInvalida
+from app.servicios.agente import PREGUNTA_CONFIRMACION, RespuestaInvalida
 from app.servicios.imagenes import ImagenInvalida
 from app.servicios.modelos_ia import SinProveedores
 from app.servicios.tutor import RESPUESTA_SEGURA, responder
@@ -90,6 +90,40 @@ def test_puede_confirmar_cuando_el_estudiante_ya_acerto(modelo):
     modelo.responde(confirmacion)
     assert responder(entrada("me dio x = 5")).texto == "¡Exacto! x = 5."
     assert len(modelo.llamadas) == 1
+
+
+def test_pide_confirmacion_y_luego_puede_mostrar_la_respuesta(modelo):
+    modelo.responde({"texto": PREGUNTA_CONFIRMACION, "pista": 1}, {**FILTRACION, "pista": 1})
+    primera = responder(entrada("Decime la respuesta"))
+    assert primera.texto == PREGUNTA_CONFIRMACION and primera.pista is None
+    assert "en este turno: no" in modelo.llamadas[0][0]["content"]
+
+    historial = [{"autor": "tutor", "texto": primera.texto}]
+    final = responder(entrada("¡Sí, por favor!", historial=historial))
+    assert final.texto == FILTRACION["texto"] and final.pista is None
+    assert "en este turno: sí" in modelo.llamadas[1][0]["content"]
+    assert len(modelo.llamadas) == 2
+
+
+@pytest.mark.parametrize(
+    "mensaje, previo, autor",
+    [
+        ("Sí", "¿Querés otra pista?", "tutor"),
+        ("Sí", PREGUNTA_CONFIRMACION, "estudiante"),
+        ("No", PREGUNTA_CONFIRMACION, "tutor"),
+        ("Sí, pero dame una pista", PREGUNTA_CONFIRMACION, "tutor"),
+    ],
+)
+def test_una_confirmacion_ambigua_o_fuera_de_turno_no_habilita_la_solucion(modelo, mensaje, previo, autor):
+    modelo.responde(FILTRACION, PISTA)
+    assert responder(entrada(mensaje, historial=[{"autor": autor, "texto": previo}])).texto == PISTA["texto"]
+
+
+def test_confirmar_no_habilita_el_resultado_en_la_pizarra(modelo):
+    modelo.responde({**FILTRACION, "anotaciones": [{"tipo": "apunte", "texto": "x = 5"}]}, FILTRACION)
+    salida = responder(entrada("Sí", historial=[{"autor": "tutor", "texto": PREGUNTA_CONFIRMACION}]))
+    assert salida.texto == FILTRACION["texto"] and salida.anotaciones == []
+    assert "solo en el chat" in modelo.llamadas[1][-1]["content"]
 
 
 def test_con_la_solucion_del_banco_tambien_bloquea(modelo):

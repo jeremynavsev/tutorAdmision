@@ -298,11 +298,14 @@ def es_equivalente(propuesta: str, esperada: Esperada) -> bool:
     return any(_coincide(hallado, esperada) for hallado in _numeros(propuesta))
 
 
-def filtra_la_respuesta(salida: ChatSalida, entrada: ChatEntrada, solucion: Solucion | None = None) -> bool:
+def filtra_la_respuesta(
+    salida: ChatSalida, entrada: ChatEntrada, solucion: Solucion | None = None, *, puede_revelar: bool = False
+) -> bool:
     """Indica si la respuesta del tutor le regala al estudiante el resultado final.
 
     No es filtración si el estudiante ya dijo la respuesta correcta (en este
-    mensaje o antes): ahí el tutor puede confirmarla.
+    mensaje o antes): ahí el tutor puede confirmarla. Con permiso explícito,
+    puede mostrar el resultado en el chat y se siguen revisando los apuntes.
     """
     enunciado = entrada.contexto.enunciado or next(
         (a.texto for a in salida.anotaciones if isinstance(a, AnotacionEnunciado)), None
@@ -319,5 +322,6 @@ def filtra_la_respuesta(salida: ChatSalida, entrada: ChatEntrada, solucion: Solu
         if solo_la_respuesta or revela_solucion(dicho, esperada, enunciado):
             return False
 
-    textos = [salida.texto] + [a.texto for a in salida.anotaciones if isinstance(a, AnotacionApunte)]
+    textos = [] if puede_revelar else [salida.texto]
+    textos.extend(a.texto for a in salida.anotaciones if isinstance(a, AnotacionApunte))
     return any(revela_solucion(texto, esperada, enunciado) for texto in textos)

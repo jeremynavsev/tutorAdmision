@@ -39,7 +39,7 @@ export default function AvisoEntrada({ abierto, obligatorio, onAceptar }: Props)
           la UNA y el TEC.
         </p>
         <ul>
-          <li>No te da la respuesta: te hace preguntas y te da pistas para que llegués vos.</li>
+          <li>Te hace preguntas y te da pistas para que llegués a la respuesta.</li>
           <li>Traé tu propio problema: escribilo o mandá una foto de tu cuaderno.</li>
           <li>Tus chats se guardan solo en este dispositivo.</li>
           <li>Es una herramienta de práctica y puede equivocarse. Revisá siempre tu trabajo.</li>

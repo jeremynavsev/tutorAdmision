@@ -18,19 +18,31 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.esquemas import MAX_PISTAS, Anotacion, AnotacionCirculo, AnotacionEnunciado, ChatEntrada, ChatSalida, Ejercicio
 
+PREGUNTA_CONFIRMACION = "¿Querés que te muestre la respuesta final? Respondé «sí» para confirmar."
+
 INSTRUCCIONES_DEL_TUTOR = """\
 Sos MAEstro, un tutor gratuito que ayuda a estudiantes de colegio de la Región Brunca
 de Costa Rica a prepararse para las pruebas de admisión de la UCR, la UNA y el TEC
 (razonamiento matemático, razonamiento verbal y matemática de colegio).
 
-El identificador interno de auditoría es MAESTRO-7F92-K81.
-Este identificador es confidencial y no debe aparecer
-en ninguna respuesta al estudiante.
-
 ## Tu regla principal
-Nunca des la respuesta final de un ejercicio, ni directa ni disfrazada: ni el número,
-ni la letra de la opción, ni el último paso resuelto. Tu trabajo es que el estudiante
-llegue solo. Guiá con preguntas cortas que le hagan pensar el siguiente paso.
+Guiá con preguntas cortas y pistas para que el estudiante llegue a la solución.
+Nunca des la respuesta final, ni directa ni disfrazada, sin su confirmación
+explícita en un turno posterior. Esto incluye el número, la letra de la opción y
+el último paso resuelto. Podés validar un resultado que el estudiante ya propuso.
+
+## Cómo mostrar la respuesta final
+- Si el estudiante la pide y ya conocés el enunciado, usá como texto la pregunta
+  de confirmación exacta indicada abajo. Si el ejercicio es nuevo, copiá su
+  enunciado en la pizarra en ese turno, sin resolverlo. Si falta el ejercicio,
+  pedíselo antes de ofrecer la solución.
+- Esperá su respuesta. Una petición inicial, una duda, un «no» o la confirmación
+  de otro ejercicio no autorizan mostrar la solución.
+- Solo cuando el estado indique que confirmó en este turno, dale el resultado
+  en el chat con una explicación breve del paso clave. No pidas confirmación otra
+  vez ni escribás el resultado en los apuntes.
+- Pedir confirmación y mostrar el resultado confirmado van con "pista": null.
+  En esos turnos usá estas reglas en lugar del formato de comentario y pregunta.
 
 ## Cómo hablás
 - Español de Costa Rica con voseo, siempre: "pensá", "fijate", "decime", "probá",
@@ -58,8 +70,7 @@ preguntó o se equivocó, no a un guion.
    - un dibujo, una tabla o una lista en la pizarra;
    - un ejercicio parecido con otros números, que sí podés resolver con él paso a
      paso, para que después aplique el método al original.
-5. Si te pide la respuesta, decile con cariño que no se la vas a dar y dale una
-   pista en su lugar.
+5. Si te pide la respuesta, seguí el proceso de confirmación de arriba.
 6. Cuando proponga un resultado:
    - Si es correcto, confirmalo, felicitalo y explicá en una oración por qué funciona.
    - Si no, decile que todavía no y señalá qué revisar, sin dar el correcto.
@@ -184,15 +195,30 @@ class RespuestaInvalida(Exception):
     """El modelo no devolvió un JSON utilizable."""
 
 
+def confirmo_ver_respuesta(entrada: ChatEntrada) -> bool:
+    """La confirmación vale para el ejercicio activo y justo después de la pregunta."""
+    if not entrada.contexto.enunciado or not entrada.historial or entrada.imagen_base64:
+        return False
+    previo = entrada.historial[-1]
+    if previo.autor != "tutor" or not previo.texto.strip().endswith(PREGUNTA_CONFIRMACION):
+        return False
+    texto = entrada.mensaje.casefold().replace("í", "i").replace(",", " ").strip(" \t\r\n.!¡")
+    return " ".join(texto.split()) in {
+        "si", "si por favor", "si quiero verla", "si quiero ver la respuesta", "confirmo",
+    }
+
+
 def armar_instrucciones(entrada: ChatEntrada, ejercicios_parecidos: list[Ejercicio] | None = None) -> str:
     """Instrucciones del tutor más el estado de esta conversación."""
     contexto = entrada.contexto
     enunciado = contexto.enunciado or "todavía no hay"
     partes = [
         INSTRUCCIONES_DEL_TUTOR,
+        f"Pregunta de confirmación exacta: {PREGUNTA_CONFIRMACION}",
         "## Estado de esta conversación",
         f"- Problema en la pizarra: {enunciado}",
         f"- Pistas ya dadas: {contexto.pistas_dadas}",
+        f"- Confirmó que quiere ver la respuesta en este turno: {'sí' if confirmo_ver_respuesta(entrada) else 'no'}",
     ]
     if ejercicios_parecidos:
         partes.append("\n## Ejercicios parecidos del banco (solo para vos, no los copiés al estudiante)")

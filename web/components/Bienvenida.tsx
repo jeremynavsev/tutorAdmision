@@ -3,7 +3,7 @@ import Logo from "./Logo";
 const PASOS = [
   "Escribí el problema o tomale una foto.",
   "Lo copio en la pizarra y encierro los datos.",
-  "Te guío con preguntas y pistas, sin darte la respuesta.",
+  "Te guío con preguntas y pistas para que resolvás el problema.",
 ];
 
 /** Lo que se ve en un chat nuevo, antes del primer mensaje. */

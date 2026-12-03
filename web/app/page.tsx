@@ -312,6 +312,7 @@ export default function Inicio() {
             <Bienvenida />
           ) : (
             <Conversacion
+              key={activo.id}
               mensajes={activo.mensajes}
               pensando={pensando}
               animar={animar}

@@ -4,8 +4,8 @@ Tutor de inteligencia artificial **gratuito** que ayuda a estudiantes de colegio
 Región Brunca de Costa Rica a prepararse para las pruebas de admisión de la **UCR**, la
 **UNA** y el **TEC**.
 
-MAEstro guía con preguntas y pistas graduales: **nunca da la respuesta**. La idea es que el
-estudiante llegue solo a la solución y aprenda el razonamiento, no que copie un resultado.
+MAEstro guía con preguntas y pistas graduales para que el estudiante practique el razonamiento.
+Si pide la solución final, el tutor le pide confirmación antes de mostrarla.
 
 ## El nombre
 
@@ -17,7 +17,7 @@ Un mae que te acompaña a estudiar.
 **En desarrollo.** El tutor ya funciona con IA real de punta a punta: la página (menú de
 chats, conversación y pizarra) le manda cada mensaje a `POST /api/chat`, que limpia la
 foto si viene, consulta la cadena de proveedores (Groq → Gemini → Mistral) con las
-instrucciones del tutor y revisa que la respuesta no regale el resultado. Faltan los
+instrucciones del tutor y revisa que el resultado se muestre solo cuando corresponda. Faltan los
 límites de uso, la base de datos y el banco de ejercicios. El plan de desarrollo está en [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Estructura
